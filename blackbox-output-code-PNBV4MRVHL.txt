@@ -1,0 +1,16 @@
+{
+    "name": "Subway Runner",
+    "short_name": "Runner",
+    "description": "Endless runner game like Subway Surfers",
+    "start_url": "/index.html",
+    "display": "standalone",
+    "background_color": "#87CEEB",
+    "theme_color": "#87CEEB",
+    "icons": [
+        {
+            "src": "icon.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        }
+    ]
+}

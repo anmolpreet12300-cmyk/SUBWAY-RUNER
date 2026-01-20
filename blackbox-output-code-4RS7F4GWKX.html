@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#87CEEB">
+    <title>Subway Runner - Endless Runner Game</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body { margin: 0; padding: 0; background: #87CEEB; font-family: Arial, sans-serif; text-align: center; }
+        canvas { display: block; margin: 0 auto; border: 2px solid #000; background: #f0f0f0; max-width: 100%; height: auto; }
+        #score { font-size: 24px; margin: 10px; }
+        #instructions { font-size: 16px; margin: 10px; }
+        #installBtn { display: none; padding: 10px; background: #4CAF50; color: white; border: none; cursor: pointer; margin: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Subway Runner</h1>
+    <div id="score">Score: 0</div>
+    <div id="instructions">Press SPACE to jump! Avoid trains, collect coins.</div>
+    <button id="installBtn">Install App</button>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <script>
+        // PWA Install Prompt
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'block';
+        });
+
+        installBtn.addEventListener('click', () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+            installBtn.style.display = 'none';
+        });
+
+        // Game code (same as before, with minor tweaks for mobile)
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+
+        let runner = { x: 100, y: 300, width: 30, height: 30, dy: 0, gravity: 0.5, jumpPower: -12, onGround: true };
+        let obstacles = [];
+        let coins = [];
+        let score = 0;
+        let gameRunning = true;
+        let speed = 5;
+
+        function drawRunner() {
+            ctx.fillStyle = '#FF0000';
+            ctx.fillRect(runner.x, runner.y, runner.width, runner.height);
+        }
+
+        function drawObstacle(ob) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(ob.x, ob.y, ob.width, ob.height);
+        }
+
+        function drawCoin(coin) {
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(coin.x + 10, coin.y + 10, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function update() {
+            if (!gameRunning) return;
+            runner.dy += runner.gravity;
+            runner.y += runner.dy;
+            if (runner.y >= 300) { runner.y = 300; runner.dy = 0; runner.onGround = true; }
+            obstacles.forEach(ob => ob.x -= speed);
+            coins.forEach(coin => coin.x -= speed);
+            obstacles = obstacles.filter(ob => ob.x > -50);
+            coins = coins.filter(coin => coin.x > -50);
+            if (Math.random() < 0.01) obstacles.push({ x: 800, y: 300, width: 50, height: 30 });
+            if (Math.random() < 0.02) coins.push({ x: 800, y: 250, width: 20, height: 20 });
+            obstacles.forEach(ob => {
+                if (runner.x < ob.x + ob.width && runner.x + runner.width > ob.x &&
+                    runner.y < ob.y + ob.height && runner.y + runner.height > ob.y) {
+                    gameRunning = false;
+                }
+            });
+            coins.forEach((coin, index) => {
+                if (runner.x < coin.x + coin.width && runner.x + runner.width > coin.x &&
+                    runner.y < coin.y + coin.height && runner.y + runner.height > coin.y) {
+                    score += 10;
+                    coins.splice(index, 1);
+                }
+            });
+            scoreEl.textContent = `Score: ${score}`;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, 330, canvas.width, 70);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 350, canvas.width, 10);
+            drawRunner();
+            obstacles.forEach(drawObstacle);
+            coins.forEach(drawCoin);
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && runner.onGround) {
+                runner.dy = runner.jumpPower;
+                runner.onGround = false;
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (runner.onGround) {
+                runner.dy = runner.jumpPower;
+                runner.onGround = false;
+            }
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
